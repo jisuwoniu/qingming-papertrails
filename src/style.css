@@ -1,0 +1,1419 @@
+:root {
+  --paper-top: #fbf5e6;
+  --paper-mid: #f3e8cf;
+  --paper-bot: #e9d9b7;
+  --paper-rim: #fdf9ef;
+  --paper-outline: #7c6342;
+  --paper-edge-1: #cbb793;
+  --paper-edge-2: #9d8560;
+  --paper-back: #e3d2b0;
+  --paper-shadow: rgba(46, 30, 14, 0.26);
+  --ink-main: #2d241b;
+  --ink-soft: #5f503e;
+  --cinnabar: #b93e28;
+  --cinnabar-dark: #852817;
+  --cinnabar-edge: #6b1f11;
+  --gamboge: #c6963d;
+  /* 轻量零滤镜纯 CSS 宣纸纤维经纬丝纹（与 WebGL 同屏 60fps 零卡顿，单文件 file:// 完全可用） */
+  --paper-grain:
+    repeating-linear-gradient(
+      0deg,
+      rgba(128, 96, 56, 0.032) 0px,
+      rgba(128, 96, 56, 0.032) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 250, 236, 0.06) 0px,
+      rgba(255, 250, 236, 0.06) 1px,
+      transparent 1px,
+      transparent 6px
+    );
+  --serif-font: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", Georgia, serif;
+}
+
+/* 黄昏残阳模式：暖杏金辉宣纸厚卡纸 */
+body.is-dusk {
+  --paper-top: #f8e5cc;
+  --paper-mid: #eed3b1;
+  --paper-bot: #e3c097;
+  --paper-rim: #fdf4e4;
+  --paper-outline: #734b2f;
+  --paper-edge-1: #c39a70;
+  --paper-edge-2: #8a5c3a;
+  --paper-back: #dbb88f;
+  --paper-shadow: rgba(58, 28, 12, 0.30);
+  --ink-main: #311f14;
+  --ink-soft: #66432d;
+}
+
+/* 夜市模式：转为哑光深靛蓝厚宣纸 + 暖金裁切纸边（绝不使用现代毛玻璃） */
+body.is-night {
+  --paper-top: #283747;
+  --paper-mid: #212e3c;
+  --paper-bot: #1a2531;
+  --paper-rim: #d7c39a;
+  --paper-outline: #0f161f;
+  --paper-edge-1: #141d27;
+  --paper-edge-2: #0a0f16;
+  --paper-back: #18232f;
+  --paper-shadow: rgba(4, 8, 16, 0.56);
+  --ink-main: #f4ebd5;
+  --ink-soft: #c5ced4;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #ddd4ba;
+  font-family: var(--serif-font);
+  color: var(--ink-main);
+}
+
+#game-canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  cursor: grab;
+}
+
+#game-canvas:active {
+  cursor: grabbing;
+}
+
+/* 3D 纸片弹起与翻页关键帧 */
+@keyframes paperCardPop {
+  0% {
+    transform: translate(-50%, calc(-100% - 14px)) perspective(580px) rotateX(-24deg) scale(0.95);
+  }
+  58% {
+    transform: translate(-50%, calc(-100% - 14px)) perspective(580px) rotateX(6deg) scale(1.02);
+  }
+  100% {
+    transform: translate(-50%, calc(-100% - 14px)) perspective(580px) rotateX(0deg) scale(1);
+  }
+}
+
+@keyframes introUnfold {
+  0% {
+    opacity: 0;
+    transform: perspective(960px) rotateX(-28deg) translateY(24px) scale(0.9);
+  }
+  70% {
+    opacity: 1;
+    transform: perspective(960px) rotateX(3deg) translateY(-2px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(960px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+/* 顶部与角落悬浮卡纸 HUD 层 */
+.hud-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* 古绢手卷左右装裱边与滚轴阴影 */
+.scroll-edge {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.scroll-edge-left {
+  left: 0;
+  background: linear-gradient(90deg, rgba(62, 42, 24, 0.36) 0%, rgba(196, 174, 134, 0.22) 55%, transparent 100%);
+  border-left: 3px solid rgba(112, 78, 44, 0.55);
+}
+
+.scroll-edge-right {
+  right: 0;
+  background: linear-gradient(-90deg, rgba(62, 42, 24, 0.36) 0%, rgba(196, 174, 134, 0.22) 55%, transparent 100%);
+  border-right: 3px solid rgba(112, 78, 44, 0.55);
+}
+
+/* 《清明奇遇记》左上角轻量卡纸签 */
+.quest-slip {
+  position: absolute;
+  top: 90px;
+  left: 22px;
+  width: 248px;
+  padding: 7px 11px;
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, var(--paper-top) 0%, var(--paper-bot) 100%);
+  border: 2px solid var(--paper-rim);
+  outline: 1.25px solid var(--paper-outline);
+  border-radius: 2px;
+  box-shadow:
+    0 2.5px 0 var(--paper-edge-1),
+    0 3.5px 0 var(--paper-outline),
+    0 7px 14px var(--paper-shadow);
+  transform: rotate(0.4deg);
+  pointer-events: auto;
+  transition: opacity 0.3s ease;
+}
+
+.quest-slip-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.quest-tag {
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #faf2df;
+  background: var(--cinnabar);
+  border: 1px solid #fdf7e8;
+  border-radius: 2px;
+}
+
+.quest-progress {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--cinnabar);
+  font-weight: 700;
+}
+
+body.is-night .quest-progress {
+  color: #f0b45c;
+}
+
+.quest-hint {
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+/* 入段竖排宋词墨韵浮签（淡墨宣纸条 + 朱砂闲章，自动洇散消隐） */
+.poetry-slip {
+  position: absolute;
+  top: 76px;
+  right: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px 14px;
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, var(--paper-top) 0%, var(--paper-bot) 100%);
+  border: 2.5px solid var(--paper-rim);
+  outline: 1.25px solid var(--paper-outline);
+  border-radius: 2px;
+  box-shadow:
+    0 3px 0 var(--paper-edge-1),
+    0 8px 18px var(--paper-shadow);
+  opacity: 0;
+  transform: translateY(-10px) rotate(1.2deg);
+  pointer-events: none;
+  transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1.18, 0.36, 1);
+}
+
+.poetry-slip.is-visible {
+  opacity: 0.96;
+  transform: translateY(0) rotate(0.8deg);
+}
+
+.poetry-seal {
+  width: 24px;
+  height: 24px;
+  background: var(--cinnabar);
+  color: #faf1dc;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  border-radius: 2px;
+  border: 1px solid #fdf7e8;
+}
+
+.poetry-text {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-size: 13px;
+  letter-spacing: 3px;
+  line-height: 1.4;
+  color: var(--ink-main);
+  max-height: 240px;
+}
+
+/* 左上角：双层厚卡纸卷首题签牌 */
+.scroll-badge {
+  position: absolute;
+  top: 18px;
+  left: 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px 9px 11px;
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, var(--paper-top) 0%, var(--paper-bot) 100%);
+  border: 2.5px solid var(--paper-rim);
+  outline: 1.5px solid var(--paper-outline);
+  border-radius: 3px;
+  box-shadow:
+    0 3px 0 var(--paper-edge-1),
+    0 4px 0 var(--paper-outline),
+    0 9px 18px var(--paper-shadow),
+    inset 0 0 0 1px rgba(124, 99, 66, 0.22);
+  transform: rotate(-0.5deg);
+  pointer-events: auto;
+  isolation: isolate;
+  transition: background 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+}
+
+/* 题签牌背后微倾垫底衬纸 */
+.scroll-badge::before {
+  content: '';
+  position: absolute;
+  inset: 1px -3px -4px 3px;
+  background: var(--paper-back);
+  border: 1.5px solid var(--paper-outline);
+  border-radius: 3px;
+  transform: rotate(1.3deg);
+  z-index: -1;
+  box-shadow: 0 5px 12px var(--paper-shadow);
+}
+
+.badge-seal {
+  width: 35px;
+  height: 35px;
+  background: var(--cinnabar);
+  color: #faf1dc;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.05;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  border-radius: 2px;
+  border: 1.5px solid #fdf7e8;
+  outline: 1px solid var(--cinnabar-dark);
+  letter-spacing: 1px;
+  transform: rotate(-3deg);
+  box-shadow:
+    0 2px 0 var(--cinnabar-edge),
+    inset 0 0 0 1px rgba(250, 240, 220, 0.45);
+}
+
+.badge-meta h1 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.badge-sub {
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  letter-spacing: 1px;
+}
+
+.badge-sub .dot {
+  opacity: 0.45;
+}
+
+/* 底部中央：三段叙事折叠卷签卡槽 */
+.chapter-bar {
+  position: absolute;
+  bottom: 54px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, var(--paper-top) 0%, var(--paper-bot) 100%);
+  border: 2.5px solid var(--paper-rim);
+  outline: 1.5px solid var(--paper-outline);
+  border-radius: 3px;
+  box-shadow:
+    0 3px 0 var(--paper-edge-1),
+    0 4px 0 var(--paper-outline),
+    0 8px 18px var(--paper-shadow),
+    inset 0 0 0 1px rgba(124, 99, 66, 0.2);
+  pointer-events: auto;
+}
+
+.chapter-btn {
+  appearance: none;
+  font-family: var(--serif-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  padding: 5px 12px;
+  border: 1px dashed transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.14s ease;
+}
+
+.chapter-btn:hover {
+  color: var(--ink-main);
+  border-color: rgba(185, 62, 40, 0.45);
+  background: rgba(185, 62, 40, 0.08);
+}
+
+.chapter-btn.is-active {
+  background: var(--cinnabar);
+  color: #faf2df;
+  border: 1.5px solid #fdf7e8;
+  outline: 1px solid var(--cinnabar-dark);
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 0 var(--cinnabar-edge),
+    0 4px 8px rgba(46, 18, 8, 0.26);
+}
+
+/* 右上角：手工裁切卡纸按钮排 */
+.toolbar {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4.5px;
+  max-width: calc(100vw - 296px);
+  pointer-events: auto;
+}
+
+.paper-btn {
+  appearance: none;
+  font-family: var(--serif-font);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  padding: 5px 7px;
+  color: var(--ink-main);
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, var(--paper-top) 0%, var(--paper-bot) 100%);
+  border: 2px solid var(--paper-rim);
+  outline: 1.25px solid var(--paper-outline);
+  border-radius: 2px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow:
+    0 3px 0 var(--paper-edge-1),
+    0 4px 0 var(--paper-outline),
+    0 6px 12px var(--paper-shadow),
+    inset 0 0 0 1px rgba(124, 99, 66, 0.16);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.paper-btn:hover {
+  transform: translateY(-2px);
+  outline-color: var(--cinnabar);
+  box-shadow:
+    0 4px 0 var(--paper-edge-1),
+    0 5px 0 var(--paper-outline),
+    0 9px 16px var(--paper-shadow);
+}
+
+.paper-btn:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 var(--paper-edge-1),
+    0 2px 0 var(--paper-outline),
+    0 3px 6px var(--paper-shadow);
+}
+
+.paper-btn.is-active {
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, #c6462f 0%, var(--cinnabar) 100%);
+  color: #faf2df;
+  border-color: #fdf7e8;
+  outline-color: var(--cinnabar-dark);
+  box-shadow:
+    0 3px 0 var(--cinnabar-edge),
+    0 4px 0 #4f160b,
+    0 7px 14px rgba(48, 16, 8, 0.34);
+}
+
+/* 北宋「画中人更衣匣」立体卡纸下拉抽屉 */
+.wardrobe-drawer {
+  position: absolute;
+  top: 58px;
+  right: 22px;
+  z-index: 24;
+  width: 256px;
+  padding: 11px 12px 12px;
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, var(--paper-top) 0%, var(--paper-bot) 100%);
+  border: 3px solid var(--paper-rim);
+  outline: 1.5px solid var(--paper-outline);
+  border-radius: 3px;
+  box-shadow:
+    0 4px 0 var(--paper-edge-1),
+    0 5.5px 0 var(--paper-outline),
+    0 14px 26px var(--paper-shadow);
+  transform-origin: 50% 0%;
+  transform: perspective(600px) rotateX(-76deg) scale(0.88);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.32s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+
+.wardrobe-drawer.is-open {
+  opacity: 1;
+  transform: perspective(600px) rotateX(0deg) rotate(0.4deg) scale(1);
+  pointer-events: auto;
+}
+
+.wardrobe-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed rgba(124, 96, 62, 0.36);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-main);
+}
+
+.wardrobe-head small {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.wardrobe-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.costume-btn {
+  appearance: none;
+  font-family: var(--serif-font);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 8px;
+  color: var(--ink-main);
+  background: rgba(255, 251, 240, 0.78);
+  border: 2px solid var(--paper-rim);
+  outline: 1px solid rgba(122, 96, 62, 0.45);
+  border-radius: 2px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--paper-edge-1);
+  transition: transform 0.12s ease, background 0.18s ease, color 0.18s ease;
+}
+
+body.is-night .costume-btn {
+  background: rgba(30, 44, 58, 0.85);
+}
+
+.costume-btn:hover {
+  transform: translateY(-1.5px);
+  outline-color: var(--cinnabar);
+}
+
+.costume-btn.is-active {
+  background: var(--cinnabar);
+  color: #faf2df;
+  border-color: #fdf7e8;
+  outline-color: var(--cinnabar-dark);
+  box-shadow: 0 2px 0 var(--cinnabar-edge);
+}
+
+/* 沿街路人随机/点击市井吆喝极简纸条气泡 */
+.street-cry-bubble {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  z-index: 15;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px 4px 7px;
+  max-width: 230px;
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, #fdf8ea 0%, #f1e3c4 100%);
+  color: #2f2419;
+  font-size: 11.5px;
+  border: 2.2px solid #fffcf4;
+  outline: 1.2px solid #785e3c;
+  border-radius: 2px;
+  box-shadow:
+    0 2.5px 0 #c7b28c,
+    0 6px 14px rgba(34, 22, 10, 0.24);
+  transform-origin: 50% 100%;
+  transform: translate(-50%, calc(-100% - 10px)) perspective(420px) rotateX(-70deg) scale(0.76);
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+
+.street-cry-bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  border-style: solid;
+  border-width: 7px 6px 0 6px;
+  border-color: #fffcf4 transparent transparent transparent;
+}
+
+.street-cry-bubble.is-visible {
+  opacity: 1;
+  transform: translate(-50%, calc(-100% - 10px)) perspective(420px) rotateX(0deg) rotate(-1deg) scale(1);
+}
+
+.street-cry-role {
+  padding: 1px 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #faf2df;
+  background: var(--cinnabar);
+  border-radius: 2px;
+}
+
+/* 漕船过桥放桅：朱砂折纸飞签（去掉现代圆胶囊） */
+.barge-alert {
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  transform-origin: 50% 0%;
+  transform: translateX(-50%) perspective(560px) rotateX(-78deg) scale(0.86);
+  padding: 7px 18px;
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, #c84830 0%, var(--cinnabar) 100%);
+  color: #fbf3de;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+  border: 2.5px solid #fdf7e8;
+  outline: 1.5px solid var(--cinnabar-dark);
+  border-radius: 2px;
+  box-shadow:
+    0 3px 0 var(--cinnabar-edge),
+    0 4px 0 #4d150a,
+    0 10px 20px rgba(42, 16, 8, 0.32);
+  opacity: 0;
+  transition: opacity 0.28s ease, transform 0.38s cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+
+.barge-alert.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) perspective(560px) rotateX(0deg) rotate(-0.6deg) scale(1);
+}
+
+/* 底部操作提示：哑光折纸卷边长签 */
+.controls-hint {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 16px;
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, var(--paper-top) 0%, var(--paper-bot) 100%);
+  border: 2px solid var(--paper-rim);
+  outline: 1.25px solid var(--paper-outline);
+  border-radius: 2px;
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+  box-shadow:
+    0 2px 0 var(--paper-edge-1),
+    0 3px 0 var(--paper-outline),
+    0 6px 14px var(--paper-shadow);
+}
+
+/* 彩蛋发现宋风注记卡：双层手工宣纸题签卡 + 3D 底部折页弹起 */
+.discovery-toast {
+  position: absolute;
+  bottom: 68px;
+  right: 26px;
+  width: 342px;
+  padding: 15px 17px 15px 20px;
+  background:
+    var(--paper-grain),
+    linear-gradient(90deg, rgba(185, 62, 40, 0.92) 0 6px, transparent 6px),
+    linear-gradient(180deg, var(--paper-top) 0%, var(--paper-bot) 100%);
+  border: 3px solid var(--paper-rim);
+  outline: 1.5px solid var(--paper-outline);
+  border-radius: 3px;
+  box-shadow:
+    0 4px 0 var(--paper-edge-1),
+    0 5.5px 0 var(--paper-outline),
+    0 14px 28px var(--paper-shadow),
+    inset 0 0 0 1px rgba(124, 99, 66, 0.22);
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+  opacity: 0;
+  transform-origin: 50% 100%;
+  transform: perspective(640px) rotateX(-76deg) translateY(18px) scale(0.88);
+  pointer-events: none;
+  isolation: isolate;
+  transition: opacity 0.26s ease, transform 0.44s cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+
+/* 彩蛋卡背后微倾叠纸 */
+.discovery-toast::before {
+  content: '';
+  position: absolute;
+  inset: 2px -5px -6px 5px;
+  background: var(--paper-back);
+  border: 1.5px solid var(--paper-outline);
+  border-radius: 3px;
+  transform: rotate(1.8deg);
+  z-index: -1;
+  box-shadow: 0 8px 18px var(--paper-shadow);
+}
+
+.discovery-toast.is-visible {
+  opacity: 1;
+  transform: perspective(640px) rotateX(0deg) rotate(-0.8deg) translateY(0) scale(1);
+}
+
+.toast-seal {
+  flex: 0 0 46px;
+  height: 46px;
+  background: var(--cinnabar);
+  color: #f9f0dc;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  border-radius: 2px;
+  border: 1.5px solid #fdf7e8;
+  outline: 1px solid var(--cinnabar-dark);
+  padding: 3px;
+  box-shadow:
+    0 2px 0 var(--cinnabar-edge),
+    inset 0 0 0 1px rgba(250, 240, 220, 0.45);
+  transform: rotate(-10deg) scale(1.42);
+  transition: transform 0.46s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.discovery-toast.is-visible .toast-seal {
+  transform: rotate(-4.5deg) scale(1);
+}
+
+.toast-body h3 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: 1.5px;
+}
+
+.toast-section {
+  font-size: 11px;
+  color: var(--cinnabar);
+  font-weight: 600;
+  letter-spacing: 1px;
+  margin-top: 2px;
+}
+
+body.is-night .toast-section {
+  color: #f0b45c;
+}
+
+.toast-quote {
+  margin-top: 5px;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--ink-main);
+  opacity: 0.9;
+}
+
+.toast-body p {
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.62;
+  color: var(--ink-soft);
+}
+
+/* 店铺 NPC 人物头顶展开式「立体书手工裁切宣纸气泡卡」 */
+.npc-dialogue-box {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  z-index: 16;
+  width: min(312px, 78vw);
+  padding: 11px 15px 10px;
+  background:
+    var(--paper-grain),
+    linear-gradient(
+      90deg,
+      transparent 48.8%,
+      rgba(122, 92, 56, 0.08) 49.8%,
+      rgba(255, 252, 242, 0.42) 50.6%,
+      transparent 51.8%
+    ),
+    linear-gradient(180deg, #fcf6e8 0%, #efe1c2 100%);
+  color: #2f251b;
+  border: 3.5px solid #fdf9ef;
+  outline: 1.6px solid #745b3a;
+  border-radius: 3px;
+  box-shadow:
+    0 4px 0 #c6b18b,
+    0 5.5px 0 #745b3a,
+    0 12px 24px rgba(34, 22, 10, 0.3),
+    inset 0 0 0 1px rgba(132, 104, 68, 0.28);
+  transform-origin: 50% 100%;
+  transform: translate(-50%, calc(-100% - 14px)) perspective(580px) rotateX(-84deg) scale(0.72);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition:
+    opacity 0.22s ease,
+    transform 0.38s cubic-bezier(0.22, 1.34, 0.36, 1);
+}
+
+/* 气泡纸片底部指向人物头顶的厚卡纸折角尖尾（含粗白边与外墨线） */
+.npc-dialogue-box::before,
+.npc-dialogue-box::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-style: solid;
+}
+
+.npc-dialogue-box::before {
+  bottom: -17px;
+  border-width: 14px 11px 0 11px;
+  border-color: #745b3a transparent transparent transparent;
+}
+
+.npc-dialogue-box::after {
+  bottom: -13px;
+  border-width: 12px 9px 0 9px;
+  border-color: #fdf9ef transparent transparent transparent;
+}
+
+.npc-dialogue-box.is-visible {
+  opacity: 1;
+  transform: translate(-50%, calc(-100% - 14px)) perspective(580px) rotateX(0deg) scale(1);
+  pointer-events: auto;
+}
+
+.npc-dialogue-box.is-visible.is-pop {
+  animation: paperCardPop 0.32s cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+
+/* 夜市模式下 NPC 纸片呈暖灯照耀下的米黄厚宣纸质感 */
+body.is-night .npc-dialogue-box {
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, #f6ebd3 0%, #e5d2ac 100%);
+  border-color: #fcf5e3;
+  outline-color: #4f3d26;
+  box-shadow:
+    0 4px 0 #b89e74,
+    0 5.5px 0 #3f2f1c,
+    0 14px 28px rgba(4, 8, 16, 0.56),
+    0 0 18px rgba(255, 198, 98, 0.28);
+}
+
+.npc-dialogue-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1.5px dashed rgba(120, 94, 60, 0.34);
+}
+
+.npc-shop-tag {
+  padding: 2px 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  background: var(--cinnabar);
+  color: #faf2df;
+  border: 1px solid #fdf7e8;
+  outline: 1px solid var(--cinnabar-dark);
+  border-radius: 2px;
+  transform: rotate(-1.5deg);
+  box-shadow: 0 1.5px 0 var(--cinnabar-edge);
+}
+
+.npc-name {
+  font-size: 13px;
+  letter-spacing: 0.8px;
+  color: #2f241a;
+}
+
+.npc-page {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #7c674d;
+  padding: 1px 5px;
+  border: 1px solid rgba(124, 99, 66, 0.28);
+  border-radius: 2px;
+  background: rgba(255, 250, 238, 0.65);
+}
+
+.npc-text {
+  margin: 0 0 5px;
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: #33281d;
+}
+
+.npc-dialogue-foot {
+  font-size: 10px;
+  color: #846f54;
+  text-align: right;
+  letter-spacing: 0.6px;
+}
+
+/* 首次展卷入画：双层叠纸立体书封面弹窗 */
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at center, rgba(226, 212, 178, 0.42), rgba(44, 34, 22, 0.62));
+  transition: opacity 0.52s ease, visibility 0.52s ease;
+}
+
+.intro-overlay.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.intro-card {
+  position: relative;
+  width: min(524px, 92vw);
+  padding: 34px 38px 30px;
+  background:
+    var(--paper-grain),
+    linear-gradient(
+      90deg,
+      transparent 49.2%,
+      rgba(116, 86, 52, 0.08) 49.9%,
+      rgba(255, 252, 244, 0.44) 50.5%,
+      transparent 51.4%
+    ),
+    linear-gradient(180deg, #faf3e1 0%, #eadac0 100%);
+  color: #2b2219;
+  border: 4.5px solid #fdf9ef;
+  outline: 1.8px solid #755b39;
+  border-radius: 3px;
+  box-shadow:
+    0 6px 0 #c7b28c,
+    0 8px 0 #755b39,
+    0 24px 52px rgba(26, 18, 10, 0.42),
+    inset 0 0 0 2px rgba(126, 98, 62, 0.32),
+    inset 0 0 0 7px rgba(255, 250, 238, 0.52),
+    inset 0 0 0 8px rgba(185, 62, 40, 0.24);
+  text-align: center;
+  isolation: isolate;
+  animation: introUnfold 0.58s cubic-bezier(0.22, 1.24, 0.36, 1);
+}
+
+/* 封面背后错位垫纸，呈现手工翻页立体书厚叠层 */
+.intro-card::before {
+  content: '';
+  position: absolute;
+  inset: 5px -10px -10px 8px;
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, #e7d6b3 0%, #dac49b 100%);
+  border: 3px solid #f7efdc;
+  outline: 1.5px solid #7a603e;
+  border-radius: 3px;
+  transform: rotate(-1.7deg);
+  z-index: -1;
+  box-shadow: 0 18px 40px rgba(22, 15, 8, 0.34);
+}
+
+/* 封面右上角手工朱砂纸贴角标（装饰性贴纸耳） */
+.intro-card::after {
+  content: '宋韵立体纸艺';
+  position: absolute;
+  top: -12px;
+  right: 24px;
+  padding: 3px 11px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  color: #faf1dc;
+  background: var(--cinnabar);
+  border: 2px solid #fdf8ec;
+  outline: 1px solid var(--cinnabar-dark);
+  border-radius: 2px;
+  transform: rotate(2.4deg);
+  box-shadow:
+    0 2px 0 var(--cinnabar-edge),
+    0 5px 10px rgba(48, 18, 10, 0.28);
+}
+
+.intro-seal {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  background: var(--cinnabar);
+  color: #f9f0dc;
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  display: grid;
+  place-items: center;
+  border-radius: 2px;
+  border: 2px solid #fdf7e8;
+  outline: 1.2px solid var(--cinnabar-dark);
+  transform: rotate(-3.5deg);
+  box-shadow:
+    0 3px 0 var(--cinnabar-edge),
+    0 6px 14px rgba(105, 28, 14, 0.28),
+    inset 0 0 0 1.2px rgba(250, 240, 220, 0.5);
+}
+
+.intro-card h2 {
+  margin: 0;
+  font-size: 27px;
+  letter-spacing: 6px;
+  font-weight: 700;
+}
+
+.intro-sub {
+  margin: 8px 0 16px;
+  font-size: 13px;
+  color: #6b5942;
+  letter-spacing: 2.2px;
+  padding-bottom: 12px;
+  border-bottom: 1.5px dashed rgba(124, 96, 62, 0.34);
+}
+
+.intro-desc {
+  margin: 0 0 24px;
+  font-size: 13.5px;
+  line-height: 1.88;
+  color: #463a2c;
+}
+
+/* 厚卡纸立体按钮（带实体纸边与按压下沉反馈） */
+.btn-enter {
+  appearance: none;
+  font-family: var(--serif-font);
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 4.5px;
+  padding: 11px 34px;
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, #c94830 0%, var(--cinnabar) 100%);
+  color: #fbf3de;
+  border: 2.5px solid #fdf8ec;
+  outline: 1.5px solid var(--cinnabar-dark);
+  border-radius: 2px;
+  cursor: pointer;
+  box-shadow:
+    0 4px 0 var(--cinnabar-edge),
+    0 5.5px 0 #4d150a,
+    0 10px 20px rgba(84, 24, 12, 0.34);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s ease;
+}
+
+.btn-enter:hover {
+  transform: translateY(-2px);
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, #d44f36 0%, #c1412a 100%);
+  box-shadow:
+    0 5px 0 var(--cinnabar-edge),
+    0 6.5px 0 #4d150a,
+    0 13px 24px rgba(84, 24, 12, 0.38);
+}
+
+.btn-enter:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 var(--cinnabar-edge),
+    0 2px 0 #4d150a,
+    0 4px 8px rgba(84, 24, 12, 0.28);
+}
+
+.intro-keys {
+  margin-top: 18px;
+  font-size: 11px;
+  color: #76644d;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
+/* 《清明寻画录》Tab 模态层：经折装立体纸册 */
+.atlas-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: rgba(24, 18, 12, 0.76);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0.22s ease;
+}
+
+.atlas-modal.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.atlas-sheet {
+  width: min(784px, 93vw);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 24px 28px 26px;
+  background-color: #f4ead2;
+  background-image:
+    var(--paper-grain),
+    linear-gradient(
+      90deg,
+      transparent 49.4%,
+      rgba(114, 86, 52, 0.08) 49.95%,
+      rgba(255, 252, 244, 0.42) 50.45%,
+      transparent 51.1%
+    ),
+    linear-gradient(180deg, #faf3e1 0%, #ecdec0 100%);
+  color: #2b2219;
+  border: 4.5px solid #fdf9ef;
+  outline: 1.8px solid #755b39;
+  border-radius: 3px;
+  box-shadow:
+    0 6px 0 #c6b18a,
+    0 8px 0 #755b39,
+    0 26px 60px rgba(10, 7, 3, 0.56),
+    inset 0 0 0 1.5px rgba(126, 98, 62, 0.28),
+    inset 0 0 0 6px rgba(255, 250, 238, 0.45);
+  transform-origin: 50% 60%;
+  transform: perspective(1100px) rotateX(-22deg) translateY(20px) scale(0.92);
+  transition: transform 0.36s cubic-bezier(0.22, 1.24, 0.36, 1);
+}
+
+.atlas-modal.is-open .atlas-sheet {
+  transform: perspective(1100px) rotateX(0deg) translateY(0) scale(1);
+}
+
+.atlas-sheet .paper-btn {
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, #faf3e2 0%, #e7d7b4 100%);
+  color: #2c231a;
+  border-color: #fdf9ef;
+  outline-color: #7c6342;
+  box-shadow:
+    0 3px 0 #cbb793,
+    0 4px 0 #7c6342,
+    0 5px 10px rgba(42, 28, 14, 0.2);
+}
+
+.atlas-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px dashed rgba(118, 92, 58, 0.38);
+}
+
+.atlas-header h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: 3px;
+}
+
+.atlas-header small {
+  margin-left: 10px;
+  font-size: 12.5px;
+  color: var(--cinnabar);
+}
+
+#atlas-map-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 2px;
+  border: 3px solid #fdf9ef;
+  outline: 1.5px solid rgba(116, 90, 56, 0.55);
+  box-shadow:
+    0 3px 0 #c9b590,
+    0 6px 14px rgba(40, 28, 14, 0.16);
+  margin-bottom: 18px;
+}
+
+.atlas-seal-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(226px, 1fr));
+  gap: 12px;
+}
+
+/* 12 枚寻画卡：逐张独立手工裁切厚索引纸卡（微倾叠放 + 悬停抬纸） */
+.seal-card {
+  appearance: none;
+  text-align: left;
+  font-family: var(--serif-font);
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 11px;
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, #fdf8ec 0%, #f1e4c8 100%);
+  border: 2.5px solid #fffcf4;
+  outline: 1.25px solid rgba(122, 96, 62, 0.5);
+  border-radius: 2px;
+  cursor: pointer;
+  color: #2d241b;
+  box-shadow:
+    0 3px 0 #cdb994,
+    0 4px 0 rgba(114, 88, 56, 0.45),
+    0 6px 12px rgba(42, 28, 14, 0.14);
+  transform: rotate(-0.5deg);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, outline-color 0.2s ease;
+}
+
+.seal-card:nth-child(even) {
+  transform: rotate(0.45deg);
+}
+
+.seal-card.is-found {
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, #fffaf0 0%, #f5e9ce 100%);
+}
+
+.seal-card:hover {
+  outline-color: var(--cinnabar);
+  transform: translateY(-3px) rotate(0deg);
+  box-shadow:
+    0 5px 0 #cdb994,
+    0 6px 0 rgba(114, 88, 56, 0.52),
+    0 11px 18px rgba(42, 28, 14, 0.2);
+}
+
+.seal-card:active {
+  transform: translateY(1px) rotate(0deg);
+  box-shadow:
+    0 1.5px 0 #cdb994,
+    0 2.5px 0 rgba(114, 88, 56, 0.5);
+}
+
+.seal-stamp {
+  flex: 0 0 42px;
+  height: 42px;
+  border-radius: 2px;
+  border: 1.5px dashed rgba(130, 106, 76, 0.55);
+  background: rgba(235, 222, 196, 0.55);
+  color: #9b886e;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.seal-stamp.is-stamped {
+  background: var(--cinnabar);
+  color: #faf0da;
+  border: 1.5px solid #fdf7e8;
+  outline: 1px solid var(--cinnabar-dark);
+  font-weight: 700;
+  transform: rotate(-4.5deg);
+  box-shadow:
+    0 2px 0 var(--cinnabar-edge),
+    inset 0 0 0 1px rgba(250, 240, 218, 0.45);
+}
+
+.seal-title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.seal-title small {
+  font-weight: 400;
+  font-size: 11px;
+  color: #7d6b54;
+  margin-left: 4px;
+}
+
+.seal-quote {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #8c3d28;
+  line-height: 1.45;
+}
+
+.seal-desc {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.52;
+  color: #5c4e3e;
+}
+
+/* 全卷 12 印集齐：朱金贴花横签卡 */
+.atlas-complete-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background:
+    var(--paper-grain),
+    linear-gradient(90deg, #f8e9cb 0%, #f4dfb4 100%);
+  border: 2.5px solid #fffcf4;
+  outline: 1.5px solid rgba(185, 62, 40, 0.58);
+  border-radius: 2px;
+  box-shadow:
+    0 3px 0 #d4ba88,
+    0 4px 0 rgba(145, 58, 36, 0.42),
+    0 6px 14px rgba(56, 30, 14, 0.14);
+}
+
+.atlas-complete-banner.is-visible {
+  display: flex;
+}
+
+.atlas-complete-banner strong {
+  display: block;
+  font-size: 14px;
+  color: var(--cinnabar-dark);
+  letter-spacing: 1.5px;
+}
+
+.atlas-complete-banner span {
+  font-size: 12px;
+  color: #5c4b39;
+}
+
+.btn-sm {
+  padding: 7px 14px;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  white-space: nowrap;
+}
+
+/* 移动端触控方向键：圆形手工裁切厚卡纸按键 */
+.touch-dpad {
+  display: none;
+  position: absolute;
+  bottom: 92px;
+  left: 18px;
+  width: 118px;
+  height: 118px;
+  pointer-events: auto;
+}
+
+.dpad-btn {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2.5px solid var(--paper-rim);
+  outline: 1.25px solid var(--paper-outline);
+  background:
+    var(--paper-grain),
+    linear-gradient(180deg, var(--paper-top) 0%, var(--paper-bot) 100%);
+  color: var(--ink-main);
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 3px 0 var(--paper-edge-1),
+    0 4px 0 var(--paper-outline),
+    0 6px 12px var(--paper-shadow);
+  touch-action: none;
+}
+
+.dpad-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--paper-edge-1);
+}
+
+.dpad-up { top: 0; left: 40px; }
+.dpad-down { bottom: 0; left: 40px; }
+.dpad-left { top: 40px; left: 0; }
+.dpad-right { top: 40px; right: 0; }
+
+@media (pointer: coarse), (max-width: 768px) {
+  .touch-dpad {
+    display: block;
+  }
+}
+
+@media (max-width: 720px) {
+  .chapter-bar {
+    top: 78px;
+    bottom: auto;
+  }
+  .barge-alert {
+    top: 124px;
+  }
+  .controls-hint {
+    font-size: 11px;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .toolbar {
+    top: auto;
+    bottom: 48px;
+    right: 12px;
+    left: 12px;
+    max-width: none;
+    justify-content: center;
+  }
+  .discovery-toast {
+    width: calc(100vw - 28px);
+    right: 14px;
+    bottom: 102px;
+  }
+}

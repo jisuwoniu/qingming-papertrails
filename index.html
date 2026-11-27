@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>清明纸卷 · 三段立体水墨纸艺长卷</title>
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- 宋风宣纸 HUD 层 -->
+    <div class="hud-layer">
+      <!-- 古绢手卷左右微距装裱边与滚轴暗影 -->
+      <div class="scroll-edge scroll-edge-left" aria-hidden="true"></div>
+      <div class="scroll-edge scroll-edge-right" aria-hidden="true"></div>
+
+      <div class="scroll-badge">
+        <div class="badge-seal">清明<br />纸卷</div>
+        <div class="badge-meta">
+          <h1>清明上河图 · 水墨纸卷</h1>
+          <div class="badge-sub">
+            <span id="section-name">东岸柳林码头</span>
+            <span class="dot">·</span>
+            <span id="seal-counter">印章 0 / 12</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 《清明奇遇记》轻量折叠纸签（显示当前市井奇遇与进度） -->
+      <div id="quest-slip" class="quest-slip" role="status">
+        <div class="quest-slip-head">
+          <span class="quest-tag">奇遇</span>
+          <strong id="quest-title">点茶递香</strong>
+          <span id="quest-progress" class="quest-progress">0/3</span>
+        </div>
+        <div id="quest-hint" class="quest-hint">前往东岸「清茗茶坊」与陆茶博士交谈</div>
+      </div>
+
+      <!-- 入段竖排宋词墨韵浮签（切换东郊/虹桥/城门时淡墨浮现） -->
+      <div id="poetry-slip" class="poetry-slip" aria-hidden="true">
+        <div id="poetry-seal" class="poetry-seal">汴京</div>
+        <div id="poetry-text" class="poetry-text">十里春风踏青路，一溪新绿入东京</div>
+      </div>
+
+      <!-- 三段叙事长卷快览卷签（右东左西） -->
+      <div class="chapter-bar" role="navigation" aria-label="长卷三段切换">
+        <button class="chapter-btn" data-chapter="city" type="button">城门闹市 · 3</button>
+        <button class="chapter-btn is-active" data-chapter="bridge" type="button">汴河虹桥 · 2</button>
+        <button class="chapter-btn" data-chapter="east" type="button">东郊踏青 · 1</button>
+      </div>
+
+      <div class="toolbar">
+        <button id="btn-mode" class="paper-btn" type="button">游画·V</button>
+        <button id="btn-boat" class="paper-btn" type="button">登舟·B</button>
+        <button id="btn-costume" class="paper-btn" type="button">扮相·C</button>
+        <button id="btn-ink" class="paper-btn" type="button">青绿·I</button>
+        <button id="btn-rain" class="paper-btn" type="button">晴朗·Y</button>
+        <button id="btn-night" class="paper-btn" type="button">白昼·N</button>
+        <button id="btn-tour" class="paper-btn" type="button">导览·G</button>
+        <button id="btn-postcard" class="paper-btn" type="button">留影·P</button>
+        <button id="btn-atlas" class="paper-btn" type="button">图录·Tab</button>
+        <button id="btn-audio" class="paper-btn" type="button">雅乐·M</button>
+      </div>
+
+      <!-- 北宋主角「画中人更衣匣」立体卡纸抽屉（按 C 或点「扮相」展开） -->
+      <div id="wardrobe-drawer" class="wardrobe-drawer" aria-label="切换画中人装束">
+        <div class="wardrobe-head">
+          <span>画中人扮相</span>
+          <small>NPC 随身份改换称呼</small>
+        </div>
+        <div class="wardrobe-grid">
+          <button class="costume-btn is-active" data-role="scholar" type="button">竹笠书生</button>
+          <button class="costume-btn" data-role="official" type="button">展脚宋官</button>
+          <button class="costume-btn" data-role="veiled_lady" type="button">帷帽仕女</button>
+          <button class="costume-btn" data-role="literati" type="button">东坡雅士</button>
+          <button class="costume-btn" data-role="taoist" type="button">道冠方士</button>
+          <button class="costume-btn" data-role="monk" type="button">游方禅僧</button>
+        </div>
+      </div>
+
+      <!-- 沿街路人随机/点击市井吆喝极简纸条气泡 -->
+      <div id="street-cry-bubble" class="street-cry-bubble" aria-hidden="true">
+        <span id="street-cry-role" class="street-cry-role">货郎</span>
+        <span id="street-cry-text">热腾腾的汴京炊饼咧！</span>
+      </div>
+
+      <div id="barge-alert" class="barge-alert">汴河漕船临近虹桥 · 正在放桅穿洞</div>
+
+      <!-- 彩蛋发现宋风诗词考据注记卡 -->
+      <div id="discovery-toast" class="discovery-toast">
+        <div id="toast-seal" class="toast-seal">虹桥放桅</div>
+        <div class="toast-body">
+          <h3 id="toast-title">虹桥放桅</h3>
+          <div id="toast-section" class="toast-section">汴河虹桥 · 新拓朱印</div>
+          <div id="toast-quote" class="toast-quote"></div>
+          <p id="toast-desc"></p>
+        </div>
+      </div>
+
+      <!-- 店铺 NPC 头顶展开式宋风宣纸气泡纸片 -->
+      <div id="npc-dialogue-box" class="npc-dialogue-box" role="status" aria-live="polite">
+        <div class="npc-dialogue-head">
+          <span id="npc-shop-tag" class="npc-shop-tag">清茗茶坊</span>
+          <strong id="npc-name" class="npc-name">陆茶博士</strong>
+          <span id="npc-page" class="npc-page">1/2</span>
+        </div>
+        <p id="npc-text" class="npc-text"></p>
+        <div class="npc-dialogue-foot">点击纸片或按 E 续谈</div>
+      </div>
+
+      <!-- 移动端触控方向盘（仅在窄屏或触屏设备上显示） -->
+      <div class="touch-dpad" aria-label="移动方向键">
+        <button id="pad-up" class="dpad-btn dpad-up" type="button">▲</button>
+        <button id="pad-left" class="dpad-btn dpad-left" type="button">◀</button>
+        <button id="pad-right" class="dpad-btn dpad-right" type="button">▶</button>
+        <button id="pad-down" class="dpad-btn dpad-down" type="button">▼</button>
+      </div>
+
+      <div id="controls-hint" class="controls-hint">
+        WASD 或点击卷面漫步 · 1/2/3 飞跃三段 · V 展卷 · I 水墨 · N 夜市 · G 导览 · P 留影
+      </div>
+    </div>
+
+    <!-- 首次入画题签封面 -->
+    <div id="intro-overlay" class="intro-overlay">
+      <div class="intro-card">
+        <div class="intro-seal">清明<br />纸卷</div>
+        <h2>清明上河图</h2>
+        <div class="intro-sub">东郊踏青 · 汴河虹桥 · 城门闹市（水墨立体长卷）</div>
+        <p class="intro-desc">
+          古绢宣纸长卷由东向西徐徐铺展：披麻皴土坡与溪桥牧歌、贯木叠梁虹桥与放桅漕船、北宋汴京城门与孙羊正店彩楼欢门，皆随步履如立体书般层层弹起。支持工笔/浓墨水墨切换、自动巡卷导览与古绢明信片留影。
+        </p>
+        <button id="btn-start" class="btn-enter" type="button">展卷入画</button>
+        <div class="intro-keys">WASD/点击行走 · 1/2/3 切三段 · I 水墨 · V 展卷 · G 导览 · N 夜市 · P 留影</div>
+      </div>
+    </div>
+
+    <!-- 《长卷图录》Tab 模态窗 -->
+    <div id="atlas-modal" class="atlas-modal" role="dialog" aria-modal="true" aria-label="长卷图录">
+      <div class="atlas-sheet">
+        <div class="atlas-header">
+          <div>
+            <h2>清明寻画录 <small id="atlas-progress">已拓朱砂印 0 / 12</small></h2>
+          </div>
+          <button id="btn-atlas-close" class="paper-btn" type="button">合卷 · Esc</button>
+        </div>
+
+        <div id="atlas-complete-banner" class="atlas-complete-banner">
+          <div>
+            <strong>全卷功成 · 十二朱砂印齐备</strong>
+            <span>已遍览东郊踏青、汴河虹桥与东京城门繁市，可一键留影导出装裱手卷明信片！</span>
+          </div>
+          <button id="btn-atlas-postcard" class="btn-enter btn-sm" type="button">导出留影明信片</button>
+        </div>
+
+        <canvas id="atlas-map-canvas" width="760" height="220"></canvas>
+        <div id="atlas-seal-list" class="atlas-seal-list"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

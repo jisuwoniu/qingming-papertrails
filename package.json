@@ -1,0 +1,19 @@
+{
+  "name": "qingming-papertrails",
+  "private": true,
+  "version": "0.1.0",
+  "description": "清明上河图 · 立体纸艺长卷（虹桥段 MVP）",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173 --host",
+    "build": "vite build",
+    "build:single": "node scripts/build-single-html.mjs",
+    "preview": "vite preview --port 4173"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
